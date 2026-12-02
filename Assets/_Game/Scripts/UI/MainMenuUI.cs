@@ -5,20 +5,12 @@ using UnityEngine.UI;
 using TMPro;
 
 /// <summary>
-/// Main menu: a loading intro (bar fills while the fight scene really loads in the background),
-/// then the title screen with PLAY / QUIT. PLAY switches to the already-loaded fight.
+/// Main menu: the title screen with PLAY / QUIT. PLAY loads the fight.
 /// </summary>
 public class MainMenuUI : MonoBehaviour
 {
     [Header("Scene to play")]
     public string gameScene = "SampleScene";
-    [Tooltip("The loading intro lasts at least this long, even if loading is faster")]
-    public float minLoadingTime = 2.5f;
-
-    [Header("Loading intro")]
-    public CanvasGroup loadingGroup;
-    public Image barFill;              // Image Type = Filled, Horizontal
-    public TMP_Text loadingText;
 
     [Header("Title screen")]
     public CanvasGroup menuGroup;
@@ -27,10 +19,16 @@ public class MainMenuUI : MonoBehaviour
     public Button playButton;
     public Button quitButton;
 
-    private AsyncOperation load;
+    // The fight scene checks this: started without the menu (e.g. Play pressed in SampleScene) = go to the menu first
+    public static bool Seen;
+
+    // Static values survive between Play presses when Unity's domain reload is off
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void ResetSeen() { Seen = false; }
 
     void Start()
     {
+        Seen = true;
         Time.timeScale = 1f;   // coming back from a paused game over screen
 
         if (playButton != null) playButton.onClick.AddListener(Play);
@@ -41,39 +39,8 @@ public class MainMenuUI : MonoBehaviour
 
     IEnumerator Intro()
     {
-        Show(menuGroup, 0f);
-        Show(loadingGroup, 1f);
-
-        // Start loading the fight now, but don't switch to it until PLAY is pressed
-        load = SceneManager.LoadSceneAsync(gameScene);
-        if (load != null)
-            load.allowSceneActivation = false;
-
-        string[] dots = { "CHARGEMENT", "CHARGEMENT.", "CHARGEMENT..", "CHARGEMENT..." };
-        float t = 0f;
-        while (true)
-        {
-            t += Time.deltaTime;
-            float real = load != null ? Mathf.Clamp01(load.progress / 0.9f) : 1f;   // Unity stops at 0.9 until activation
-            float shown = Mathf.Min(real, t / minLoadingTime);
-            if (barFill != null) barFill.fillAmount = shown;
-            if (loadingText != null) loadingText.text = dots[(int)(t * 4f) % 4] + "  " + Mathf.RoundToInt(shown * 100f) + "%";
-            if (shown >= 1f)
-                break;
-            yield return null;
-        }
-        yield return new WaitForSeconds(0.25f);
-
-        // Fade the loading screen out, title screen in
-        for (float f = 0f; f < 1f; f += Time.deltaTime / 0.5f)
-        {
-            Show(loadingGroup, 1f - f);
-            Show(menuGroup, f);
-            yield return null;
-        }
-        Show(loadingGroup, 0f);
+        // No loading screen: the title screen shows right away
         Show(menuGroup, 1f);
-        if (loadingGroup != null) loadingGroup.blocksRaycasts = false;
 
         // Title slams in
         if (title != null)
@@ -97,10 +64,7 @@ public class MainMenuUI : MonoBehaviour
     public void Play()
     {
         if (playButton != null) playButton.interactable = false;
-        if (load != null)
-            load.allowSceneActivation = true;     // the fight is already loaded: switch now
-        else
-            SceneManager.LoadScene(gameScene);
+        SceneManager.LoadScene(gameScene);
     }
 
     public void Quit()

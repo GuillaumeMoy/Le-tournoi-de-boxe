@@ -14,6 +14,12 @@ public class PlayerPowerups : MonoBehaviour
     public int creatineBonus = 3;           // small extra
     public float steroidsMultiplier = 3f;   // super strength: triple damage
 
+    [Header("Steroid side effects")]
+    [Tooltip("Part of the max health lost every second of a fight (0.1 = 10%)")]
+    [Range(0f, 1f)] public float steroidsDrainPerSecond = 0.1f;
+    [Tooltip("Punch animation speed on steroids (0.3 = really slow)")]
+    public float steroidsPunchSpeed = 0.3f;
+
     [Header("Helmet")]
     [Range(0f, 0.9f)]
     public float helmetDamageReduction = 0.3f;   // take 30% less damage
@@ -24,6 +30,9 @@ public class PlayerPowerups : MonoBehaviour
     public bool hasSteroids;
     public bool hasHelmet;
 
+    // Steroids feel great at first: the side effects only hit in the final fight
+    public bool SideEffects => hasSteroids && RoundManager.FinalFight;
+
     void Awake()
     {
         Instance = this;
@@ -32,6 +41,28 @@ public class PlayerPowerups : MonoBehaviour
     void OnDestroy()
     {
         if (Instance == this) Instance = null;
+    }
+
+    private PlayerHealth player;
+    private float drainTimer;
+
+    // Steroid side effects: lose health every second of the final fight, until knocked out
+    void Update()
+    {
+        if (!SideEffects || !RoundManager.FightIsOn)
+            return;
+
+        if (player == null)
+            player = FindFirstObjectByType<PlayerHealth>();
+        if (player == null || player.health <= 0)
+            return;
+
+        drainTimer += Time.deltaTime;
+        if (drainTimer < 1f)
+            return;
+
+        drainTimer -= 1f;
+        player.LoseHealth(Mathf.Max(1, Mathf.RoundToInt(player.maxHealth * steroidsDrainPerSecond)));
     }
 
     // How hard the player's punch hits right now

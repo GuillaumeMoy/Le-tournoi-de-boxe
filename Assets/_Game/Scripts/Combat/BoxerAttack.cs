@@ -10,6 +10,12 @@ public class BoxerAttack : MonoBehaviour
 
     public Collider2D punchHitbox;
 
+    [Header("Punch speed (lower = slower = harder)")]
+    public float punchAnimSpeed = 0.75f;
+    [Tooltip("Wait this long after a punch before the next one")]
+    public float punchCooldown = 0.3f;
+    private float nextPunchTime;
+
     void Start()
     {
         animator = GetComponent<Animator>();
@@ -23,7 +29,12 @@ public class BoxerAttack : MonoBehaviour
         IsBlocking = Input.GetMouseButton(1) && !isPunching;
         animator.SetBool("Block", IsBlocking);
 
-        if (Input.GetMouseButtonDown(0) && !isPunching && !IsBlocking)
+        // Only the punch is slowed down (steroids make it really slow)
+        PlayerPowerups power = PlayerPowerups.Instance;
+        float speed = punchAnimSpeed * (power != null && power.SideEffects ? power.steroidsPunchSpeed : 1f);
+        animator.speed = isPunching ? speed : 1f;
+
+        if (Input.GetMouseButtonDown(0) && !isPunching && !IsBlocking && Time.time >= nextPunchTime)
         {
             isPunching = true;
             animator.SetTrigger("Punch");
@@ -58,6 +69,7 @@ public class BoxerAttack : MonoBehaviour
     public void PunchFinished()
     {
         isPunching = false;
+        nextPunchTime = Time.time + punchCooldown;
     }
 }
 

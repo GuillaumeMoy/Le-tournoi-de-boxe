@@ -10,6 +10,9 @@ public class RoundManager : MonoBehaviour
     // The enemy's punch script checks this so it doesn't attack at the wrong time.
     public static bool FightIsOn { get; private set; } = true;
 
+    // True during the last round (the champion). Steroid side effects only hit here.
+    public static bool FinalFight { get; private set; }
+
     public EnemyHealth enemy;
     public EnemyBoxer enemyBoxer;     // who you fight each round (names, sprites, strength)
     public int lastRound = 5;
@@ -28,6 +31,12 @@ public class RoundManager : MonoBehaviour
     public int goldPerWin = 25;
     public PlayerHealth playerHealth;
 
+    [Header("Cutscenes (drawings before and after the tournament)")]
+    public CanvasGroup cutscene;              // full-screen panel, hidden at start
+    public UnityEngine.UI.Image cutsceneImage;
+    public Sprite introImage;
+    public Sprite endingImage;
+
     private Vector3 playerStartPosition;
     private Coroutine countdown;
 
@@ -39,6 +48,13 @@ public class RoundManager : MonoBehaviour
 
     void Start()
     {
+        // Always main menu first, then the story drawing, then the fight
+        if (!MainMenuUI.Seen)
+        {
+            UnityEngine.SceneManagement.SceneManager.LoadScene("MainMenu");
+            return;
+        }
+
         if (player != null)
             playerStartPosition = player.position;
 
@@ -48,11 +64,50 @@ public class RoundManager : MonoBehaviour
         if (shopScreen != null)
             shopScreen.SetActive(false);
 
+        FinalFight = round >= lastRound;
         if (enemyBoxer != null)
             enemyBoxer.Setup(round - 1);
 
-        // First round gets a countdown too
-        countdown = StartCoroutine(Countdown());
+        // Story drawing first, then the first round's countdown
+        countdown = StartCoroutine(IntroThenCountdown());
+    }
+
+    IEnumerator IntroThenCountdown()
+    {
+        SetPlayerControls(false);
+        yield return ShowCutscene(introImage, true);
+        yield return Countdown();
+    }
+
+    // Fades a drawing in over the whole screen and waits for a click or key. hideAfter = fade it back out.
+    IEnumerator ShowCutscene(Sprite image, bool hideAfter)
+    {
+        if (cutscene == null || cutsceneImage == null || image == null)
+            yield break;
+
+        cutsceneImage.sprite = image;
+        cutscene.alpha = 0f;
+        cutscene.gameObject.SetActive(true);
+        for (float e = 0f; e < 0.6f; e += Time.deltaTime)
+        {
+            cutscene.alpha = e / 0.6f;
+            yield return null;
+        }
+        cutscene.alpha = 1f;
+
+        yield return new WaitForSeconds(0.5f);   // so a click from just before doesn't skip it
+        while (!Input.anyKeyDown)
+            yield return null;
+
+        if (!hideAfter)
+            yield break;
+
+        for (float e = 0f; e < 0.4f; e += Time.deltaTime)
+        {
+            cutscene.alpha = 1f - e / 0.4f;
+            yield return null;
+        }
+        cutscene.gameObject.SetActive(false);
     }
 
     void OnEnemyDied()
@@ -152,9 +207,18 @@ public class RoundManager : MonoBehaviour
             {
                 t.enableAutoSizing = true;
                 t.rectTransform.sizeDelta = new Vector2(((RectTransform)t.canvas.rootCanvas.transform).rect.width * 0.8f, 300f);
-                t.textWrappingMode = TextWrappingModes.Normal;
-                t.text = "TU ES LE CHAMPION !\n<size=50%>Le travail finit toujours par payer.</size>";
+                t.textWrappingMode = TextWrappingModes.NoWrap;   // one line, same look as the CHAMPION ! banner
+                t.fontSizeMax = 110f;
+                t.text = "TU ES LE CHAMPION !";
                 t.gameObject.SetActive(true);
+            }
+
+            // Ending drawing: all the bills are paid. Click to go back to the main menu.
+            if (endingImage != null && cutscene != null)
+            {
+                yield return new WaitForSeconds(2.5f);
+                yield return ShowCutscene(endingImage, false);
+                UnityEngine.SceneManagement.SceneManager.LoadScene("MainMenu");
             }
             yield break;
         }
@@ -192,6 +256,7 @@ public class RoundManager : MonoBehaviour
         SetFightUI(true);
 
         round++;
+        FinalFight = round >= lastRound;
         Debug.Log("Ronde " + round);
 
         if (enemyBoxer != null)

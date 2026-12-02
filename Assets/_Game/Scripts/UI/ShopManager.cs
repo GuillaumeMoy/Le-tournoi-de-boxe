@@ -160,7 +160,9 @@ public class ShopManager : MonoBehaviour
         TMP_Text buttonLabel = button.GetComponentInChildren<TMP_Text>();
         if (buttonLabel != null)
         {
-            buttonLabel.text = alreadyOwned ? "ACHETÉ" : "ACHETER (" + GetItemPrice(itemID) + " $)";
+            buttonLabel.text = alreadyOwned ? "ACHETÉ"
+                : itemID == "steroids" ? "SEULEMENT " + GetItemPrice(itemID) + " $ !"   // too good to be true, on purpose
+                : "ACHETER (" + GetItemPrice(itemID) + " $)";
         }
     }
 

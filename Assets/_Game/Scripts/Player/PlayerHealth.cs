@@ -5,7 +5,7 @@ public class PlayerHealth : MonoBehaviour
     public int maxHealth = 100;
     public int health;
     public HealthBarUI healthBar;
-    [Range(0f, 1f)] public float blockedDamageMultiplier = 0.25f;
+    [Range(0f, 1f)] public float blockedDamageMultiplier = 0.1f;   // guard stops 90%
 
     // Other scripts (like PlayerDeath) listen to this to know the player was knocked out
     public System.Action Died;
@@ -36,6 +36,14 @@ public class PlayerHealth : MonoBehaviour
             damage = Mathf.Max(1, Mathf.RoundToInt(damage * blockedDamageMultiplier));
 
         Debug.Log("Player took " + damage + " damage");
+        LoseHealth(damage);
+    }
+
+    // Health lost straight away, no helmet or guard (the steroid side effects use this)
+    public void LoseHealth(int damage)
+    {
+        if (dead)
+            return;
 
         health = Mathf.Max(health - damage, 0);
         UpdateBar();

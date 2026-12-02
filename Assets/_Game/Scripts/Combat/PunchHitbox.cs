@@ -37,10 +37,7 @@ public class PunchHitbox : MonoBehaviour
 
         landed = true;
 
-        // Story rule: steroids can't beat the final boss (no shortcuts in life)
         EnemyBoxer boxer = other.GetComponent<EnemyBoxer>();
-        if (boxer != null && boxer.ShortcutBlocked())
-            return;
 
         // Punch strength comes from the Powerups object (knuckles, creatine, steroids).
         // If it's missing, fall back to the old plain 10.

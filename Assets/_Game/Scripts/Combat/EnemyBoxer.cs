@@ -27,14 +27,12 @@ public class EnemyBoxer : MonoBehaviour
         [Tooltip("Yellow warning before the punch lands. Longer = easier to dodge or block")]
         public float windUpTime = 0.4f;
         public float approachSpeed = 3f;
-        [Tooltip("Chance (each second) to raise the guard: hits do only 25% damage while it's up")]
+        [Tooltip("Chance (each second) to raise the guard: hits do only 40% damage while it's up")]
         [Range(0f, 1f)] public float blockChance = 0f;
         [Tooltip("Chance to throw the guard up the moment the player punches")]
         [Range(0f, 1f)] public float reactBlockChance = 0f;
         [Tooltip("Chance (each second) to suddenly step back")]
         [Range(0f, 1f)] public float retreatChance = 0f;
-        [Tooltip("Story rule: a player who bought steroids can never hurt this boxer")]
-        public bool steroidsCantBeatMe;
     }
 
     public Opponent[] opponents;
@@ -46,18 +44,18 @@ public class EnemyBoxer : MonoBehaviour
     [Tooltip("The name on the enemy's health bar")]
     public TMP_Text nameText;
 
-    [Header("Story message (no shortcuts in life)")]
+    [Header("Story message (steroid side effects)")]
     public TMP_Text messageText;
     [TextArea]
-    public string shortcutMessage = "TES COUPS NE FONT RIEN !\nLes stéroïdes sont un raccourci... et il n'y a pas de raccourci dans la vie.";
+    public string steroidsMessage = "EFFETS SECONDAIRES DES STÉROÏDES !\nTu deviens lent et tu perds de la vie chaque seconde...";
     [TextArea]
-    public string shortcutLoseMessage = "IL N'Y A PAS DE RACCOURCI DANS LA VIE.\nLE TRAVAIL BAT LA DROGUE.";
+    public string steroidsLoseMessage = "LES STÉROÏDES T'ONT DÉTRUIT.\nIL N'Y A PAS DE RACCOURCI DANS LA VIE.";
 
     public Opponent Current { get; private set; }
 
-    // Guard up: the player's punches do only 25% damage and the enemy can't punch
+    // Guard up: the player's punches do only 40% damage and the enemy can't punch
     public bool IsGuarding => guardTimer > 0f;
-    public const float GuardDamageMultiplier = 0.25f;
+    public const float GuardDamageMultiplier = 0.4f;   // enemy guard stops only 60%
     private float guardTimer;
     private float guardCheckTimer;
     private float guardCooldown;   // short gap after each guard so the enemy can't block forever
@@ -136,28 +134,16 @@ public class EnemyBoxer : MonoBehaviour
             movement.randomRetreatChance = Current.retreatChance;
         }
 
-        // A fresh round: the steroid lesson only shows on the game over screen if it happened this fight
-        GameOverUI.NextSubtitle = null;
+        // On steroids: warn about the side effects, and the game over screen explains what killed you
+        bool steroids = PlayerPowerups.Instance != null && PlayerPowerups.Instance.SideEffects;
+        GameOverUI.NextSubtitle = steroids ? steroidsLoseMessage : null;
+        if (steroids)
+            ShowMessage(steroidsMessage);
     }
 
     void OnPunched()
     {
         punchPoseTimer = 0.3f;
-    }
-
-    // Called by the player's punch. True = the punch does nothing (steroids vs the final boss).
-    public bool ShortcutBlocked()
-    {
-        bool blocked = Current != null && Current.steroidsCantBeatMe
-            && PlayerPowerups.Instance != null && PlayerPowerups.Instance.hasSteroids;
-
-        if (blocked)
-        {
-            blockPoseTimer = 0.35f;
-            GameOverUI.NextSubtitle = shortcutLoseMessage;
-            ShowMessage(shortcutMessage);
-        }
-        return blocked;
     }
 
     void ShowMessage(string text)
